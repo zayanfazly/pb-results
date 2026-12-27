@@ -2,9 +2,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { NextRequest } from 'next/server';
 import { SYNC_CODE } from '@/lib/code';
-
-const DATA_DIR = path.join(process.cwd(), 'data');
-const ID_PATTERN = /^[\w-]{1,100}$/;
+import { DATA_DIR, ID_PATTERN } from '@/lib/sessions';
 
 // Browsers block cross-origin calls unless the server opts in, so allow every origin.
 const CORS_HEADERS = {

@@ -1,0 +1,111 @@
+.manager {
+  --danger: #a3201d;
+  max-width: 760px;
+}
+
+.manager .session-name {
+  margin-top: 24px;
+  font-size: clamp(2rem, 8vw, 3.25rem);
+}
+
+.saved-list {
+  margin: 28px 0 0;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+  list-style: none;
+}
+
+.saved {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.saved-name {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 750;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.saved-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.delete-open,
+.delete-confirm {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--danger);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--danger);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.delete-confirm,
+.delete-open:hover {
+  background: var(--danger);
+  color: var(--line);
+}
+
+.delete-confirm:hover {
+  background: #7d1614;
+}
+
+.delete-confirm:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.confirm {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+
+.confirm label {
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+.confirm-password {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--line);
+  color: var(--ink);
+  font: inherit;
+}
+
+.confirm-error {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.confirm-error:empty {
+  display: none;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 6px;
+}
