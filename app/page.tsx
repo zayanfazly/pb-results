@@ -1,69 +1,245 @@
-import Image from "next/image";
+import { Suspense } from 'react';
+import { connection, NextRequest } from 'next/server';
+import { GET } from './api/sync/route';
+import { Refresh } from './refresh';
+import { SYNC_CODE } from '@/lib/code';
+import { sessionsFromPayload, toBoard, type Board, type PlayoffCard, type StandingGroup } from '@/lib/board';
+import './board.css';
+
+function signed(value: number) {
+  return `${value > 0 ? '+' : ''}${value}`;
+}
+
+function End({ names, won }: { names: string[]; won: boolean }) {
+  return (
+    <ul className={won ? 'end won' : 'end'}>
+      {names.map((name, index) => (
+        <li className="player" key={index}>
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type CourtProps = {
+  left: string[];
+  right: string[];
+  scoreA?: number;
+  scoreB?: number;
+  winner?: 'A' | 'B';
+  unset?: boolean;
+};
+
+/** A match drawn on the court: one player per service box, scores in the kitchen. */
+function Court({ left, right, scoreA, scoreB, winner, unset = false }: CourtProps) {
+  const scored = scoreA !== undefined && scoreB !== undefined;
+  return (
+    <div className={unset ? 'court unset' : 'court'}>
+      <div className="court-lines">
+        <End names={left} won={winner === 'A'} />
+        <div className="kitchen">
+          <span className="net" aria-hidden="true" />
+          {scored ? (
+            <>
+              <span className={winner === 'A' ? 'score won' : 'score'}>
+                {scoreA}
+                {winner === 'A' && <span className="sr-only"> won</span>}
+              </span>
+              <span className={winner === 'B' ? 'score won' : 'score'}>
+                {scoreB}
+                {winner === 'B' && <span className="sr-only"> won</span>}
+              </span>
+            </>
+          ) : (
+            <span className="sr-only">versus</span>
+          )}
+        </div>
+        <End names={right} won={winner === 'B'} />
+      </div>
+    </div>
+  );
+}
+
+function playoffPlace(card: PlayoffCard) {
+  if (card.court) return `Court ${card.court}`;
+  return card.projected ? 'Court not set' : 'Waiting for teams';
+}
+
+function Standings({ group }: { group: StandingGroup }) {
+  const lastIn = group.rows.findLastIndex((row) => row.mark);
+  return (
+    <div>
+      {group.title && <h3 className="group-title">{group.title}</h3>}
+      <table className="standings" aria-label={group.title ? `${group.title} standings` : 'Standings'}>
+        <thead>
+          <tr>
+            <th scope="col" className="rank">
+              <span className="sr-only">Rank</span>
+            </th>
+            <th scope="col" className="team">
+              Team
+            </th>
+            <th scope="col">W–L</th>
+            <th scope="col">Diff</th>
+            <th scope="col">Pts</th>
+          </tr>
+        </thead>
+        <tbody>
+          {group.rows.map((row, index) => (
+            <tr key={row.id} className={index === lastIn ? 'cut' : undefined}>
+              <td className="rank">
+                {row.played > 0 && <span className={row.mark ? 'rank-number in' : 'rank-number'}>{index + 1}</span>}
+              </td>
+              <th scope="row" className="team">
+                {row.name}
+                {row.mark && <span className="team-mark">{row.mark}</span>}
+              </th>
+              <td>
+                {row.wins}–{row.losses}
+              </td>
+              <td>{signed(row.pointDifference)}</td>
+              <td className="points">{row.points}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Session({ board }: { board: Board }) {
+  return (
+    <article className="session">
+      <header>
+        <h1 className="session-name">{board.name}</h1>
+        <p className="session-facts">
+          <strong>{board.status}</strong>
+          <span>{board.dateLabel}</span>
+          {board.total > 0 && (
+            <span>
+              {board.scored} of {board.total} round-robin matches scored
+            </span>
+          )}
+        </p>
+      </header>
+
+      {board.champion && (
+        <p className="champion">
+          <strong>{board.champion}</strong> won the tournament
+        </p>
+      )}
+
+      {board.next.length > 0 && (
+        <section className="block" aria-labelledby={`next-${board.id}`}>
+          <h2 className="block-title" id={`next-${board.id}`}>
+            Next matches
+          </h2>
+          <div className="pair-grid">
+            {board.next.map((match) => (
+              <article key={match.court}>
+                <header className="match-head">
+                  <h3 className="match-title">Court {match.court}</h3>
+                  <span className="match-place">Round {match.round}</span>
+                </header>
+                <Court left={match.left} right={match.right} />
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="block" aria-labelledby={`standings-${board.id}`}>
+        <h2 className="block-title" id={`standings-${board.id}`}>
+          Standings
+        </h2>
+        <p className="note">{board.note}</p>
+        <div className={board.groups.length > 1 ? 'pair-grid' : 'mt-5'}>
+          {board.groups.map((group) => (
+            <Standings key={group.title ?? 'table'} group={group} />
+          ))}
+        </div>
+      </section>
+
+      <section className="block" aria-labelledby={`playoffs-${board.id}`}>
+        <h2 className="block-title" id={`playoffs-${board.id}`}>
+          {board.playoffTitle}
+        </h2>
+        <p className="note">{board.playoffNote}</p>
+        {board.playoffs.length > 0 && (
+          <div className="pair-grid">
+            {board.playoffs.map((card) => (
+              <article key={card.stage}>
+                <header className="match-head">
+                  <h3 className="match-title">{card.title}</h3>
+                  <span className="match-place">{playoffPlace(card)}</span>
+                </header>
+                <Court
+                  left={card.left}
+                  right={card.right}
+                  scoreA={card.scoreA}
+                  scoreB={card.scoreB}
+                  winner={card.winner}
+                  unset={card.waiting && !card.projected}
+                />
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </article>
+  );
+}
+
+function Mast() {
+  return (
+    <div className="mast">
+      <div className="brand">
+        <svg className="brand-mark" viewBox="0 0 56 56" aria-hidden="true">
+          <path d="M11 21h16M7 28h16M13 35h10" />
+          <circle cx="34" cy="28" r="16" />
+          <g>
+            <circle cx="34" cy="28" r="3.3" />
+            <ellipse cx="34" cy="18" rx="3.2" ry="2.2" />
+            <ellipse cx="34" cy="38" rx="3.2" ry="2.2" />
+            <ellipse cx="25" cy="23" rx="2.3" ry="3" />
+            <ellipse cx="25" cy="33" rx="2.3" ry="3" />
+            <ellipse cx="43" cy="23" rx="2.3" ry="3" />
+            <ellipse cx="43" cy="33" rx="2.3" ry="3" />
+          </g>
+        </svg>
+        Pickle Play
+      </div>
+      <Refresh />
+    </div>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="sheet">
+      <Mast />
+      <Suspense fallback={<p className="note">Loading scores</p>}>
+        <Results />
+      </Suspense>
+    </main>
   );
+}
+
+async function Results() {
+  await connection();
+  const response = await GET(new NextRequest(`http://localhost/api/sync?code=${SYNC_CODE}`));
+  const boards = response.ok ? sessionsFromPayload(await response.json()).map(toBoard) : [];
+
+  if (boards.length === 0) {
+    return (
+      <section className="empty">
+        <h1 className="session-name">No session yet</h1>
+        <p className="note">Sync a session from the Pickle Play app on your phone. Its matches and standings will appear here.</p>
+        <Court left={['Your team']} right={['Their team']} unset />
+      </section>
+    );
+  }
+
+  return boards.map((board) => <Session key={board.id} board={board} />);
 }
