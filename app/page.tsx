@@ -273,7 +273,7 @@ function Mast() {
             <ellipse cx="43" cy="33" rx="2.3" ry="3" />
           </g>
         </svg>
-        Pickle Play
+        Pickle Hustlers
       </div>
       <Refresh />
     </div>
