@@ -16,7 +16,7 @@ const text = Sofia_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Pickle Play",
+  title: "Pickle Hustlers",
   description: "Tournament standings and playoffs.",
 };
 
