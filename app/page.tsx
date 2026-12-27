@@ -273,7 +273,7 @@ function Mast() {
             <ellipse cx="43" cy="33" rx="2.3" ry="3" />
           </g>
         </svg>
-        Pickle Hustlers
+        Pickle Play
       </div>
       <Refresh />
     </div>
@@ -294,7 +294,15 @@ export default function Home() {
 async function Results() {
   await connection();
   const response = await GET(new NextRequest(`http://localhost/api/sync?code=${SYNC_CODE}`));
-  const boards = response.ok ? sessionsFromPayload(await response.json()).map(toBoard) : [];
+  if (!response.ok) {
+    return (
+      <section className="empty">
+        <h1 className="session-name">Scores can’t load</h1>
+        <p className="note">The server can’t reach the saved sessions right now. This page tries again every 20 seconds.</p>
+      </section>
+    );
+  }
+  const boards = sessionsFromPayload(await response.json()).map(toBoard);
 
   if (boards.length === 0) {
     return (

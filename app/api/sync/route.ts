@@ -1,8 +1,6 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { NextRequest } from 'next/server';
 import { SYNC_CODE } from '@/lib/code';
-import { DATA_DIR, ID_PATTERN } from '@/lib/sessions';
+import { ID_PATTERN, readSession, readSessions, saveSession } from '@/lib/sessions';
 
 // Browsers block cross-origin calls unless the server opts in, so allow every origin.
 const CORS_HEADERS = {
@@ -15,6 +13,12 @@ const reply = (body: object, status = 200) => Response.json(body, { status, head
 
 const isAuthorized = (request: NextRequest) => request.nextUrl.searchParams.get('code') === SYNC_CODE;
 
+// An uncaught error would lose the CORS headers, and the browser would report it as a CORS problem.
+function storageFailed(action: string, error: unknown) {
+  console.error(`Could not ${action} sessions`, error);
+  return reply({ error: `The server could not ${action} sessions.` }, 500);
+}
+
 // The id becomes a file name, so only accept safe characters.
 const hasValidId = (session: unknown): session is { id: string } => {
   const id = (session as { id?: unknown } | null)?.id;
@@ -22,40 +26,23 @@ const hasValidId = (session: unknown): session is { id: string } => {
 };
 
 // Same shape the frontend posts: { schemaVersion: 1, sessions }.
-// Pass ?id= to read one file; omit it to read every saved session.
+// Pass ?id= to read one session; omit it to read every saved session.
 export async function GET(request: NextRequest) {
   if (!isAuthorized(request)) return reply({ error: 'Invalid code.' }, 401);
 
   const id = request.nextUrl.searchParams.get('id');
   if (id !== null && !ID_PATTERN.test(id)) return reply({ error: 'Invalid id.' }, 400);
 
-  let names: string[];
   try {
-    names = await readdir(DATA_DIR);
+    if (id !== null) {
+      const session = await readSession(id);
+      return session?.data ? reply({ schemaVersion: 1, sessions: [session.data] }) : reply({ error: 'Not found.' }, 404);
+    }
+    const sessions = await readSessions();
+    return reply({ schemaVersion: 1, sessions: sessions.flatMap(({ data }) => (data ? [data] : [])) });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return id ? reply({ error: 'Not found.' }, 404) : reply({ schemaVersion: 1, sessions: [] });
-    }
-    throw error;
+    return storageFailed('read', error);
   }
-
-  const files = id
-    ? [`${id}.json`]
-    : names.filter((name) => name.endsWith('.json') && ID_PATTERN.test(name.slice(0, -'.json'.length)));
-  const sessions = [];
-  for (const file of files.sort()) {
-    try {
-      sessions.push(JSON.parse(await readFile(path.join(DATA_DIR, file), 'utf8')));
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        if (id) return reply({ error: 'Not found.' }, 404);
-        continue;
-      }
-      throw error;
-    }
-  }
-
-  return reply({ schemaVersion: 1, sessions });
 }
 
 export function OPTIONS() {
@@ -63,7 +50,7 @@ export function OPTIONS() {
 }
 
 // Body: { schemaVersion: 1, sessions: Session[] }, as sent by frontend/src/sync.ts.
-// Each session is saved to data/<id>.json; syncing it again overwrites the file.
+// Each session is saved under its id; syncing it again replaces the saved copy.
 export async function POST(request: NextRequest) {
   if (!isAuthorized(request)) return reply({ error: 'Invalid code.' }, 401);
 
@@ -74,14 +61,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    await mkdir(DATA_DIR, { recursive: true });
-    for (const session of sessions) {
-      await writeFile(path.join(DATA_DIR, `${session.id}.json`), JSON.stringify(session, null, 2));
-    }
-  } catch(error) {
-    console.error('Error saving sessions:', error);
-    return reply({ error: 'Failed to save sessions.' }, 500);
+    for (const session of sessions) await saveSession(session);
+  } catch (error) {
+    return storageFailed('save', error);
   }
-  
   return reply({ ok: true, saved: sessions.length });
 }

@@ -17,7 +17,7 @@ export async function deleteSession(_previous: DeleteState, form: FormData): Pro
     await removeSession(id);
   } catch (error) {
     console.error('Could not delete session', id, error);
-    return { error: 'The server could not delete the file. Check the permissions on the data folder.' };
+    return { error: 'The server could not delete the session. Check the server logs for the reason.' };
   }
   refresh();
   return {};
