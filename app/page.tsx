@@ -1,10 +1,12 @@
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { connection, NextRequest } from 'next/server';
 import { GET } from './api/sync/route';
+import { Brand } from './brand';
 import { Refresh } from './refresh';
 import { ResultsDialog } from './results-dialog';
 import { SYNC_CODE } from '@/lib/code';
-import { sessionsFromPayload, toBoard, type Board, type GroupMatch, type PlayoffCard, type StandingGroup } from '@/lib/board';
+import { sessionsFromPayload, toBoard, type Board, type CourtFixtures, type GroupMatch, type PlayoffCard, type StandingGroup } from '@/lib/board';
 import './board.css';
 
 function signed(value: number) {
@@ -107,6 +109,24 @@ function MatchResults({ matches, showCourt }: { matches: GroupMatch[]; showCourt
   ));
 }
 
+function Fixtures({ court, matches }: CourtFixtures) {
+  return (
+    <div>
+      <h3 className="group-title">Court {court}</h3>
+      <ul className="fixtures">
+        {matches.map((match) => (
+          <li className="result" key={match.id}>
+            <span className="result-court">Round {match.round}</span>
+            <ResultSide names={match.left} won={false} />
+            <span className="result-pending">vs</span>
+            <ResultSide names={match.right} won={false} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Standings({ group }: { group: StandingGroup }) {
   const lastIn = group.rows.findLastIndex((row) => row.mark);
   return (
@@ -154,9 +174,36 @@ function Standings({ group }: { group: StandingGroup }) {
   );
 }
 
-function Session({ board }: { board: Board }) {
+function HandbookLink() {
+  return (
+    <Link href="/handbook" className="handbook-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2Z" />
+        <path d="M12 6.5v14" />
+      </svg>
+      Handbook and&nbsp;Rules
+    </Link>
+  );
+}
+
+function Session({ board, showHandbook }: { board: Board; showHandbook: boolean }) {
   // Once every round-robin match is scored, the playoffs are what people come to see.
   const playoffsFirst = board.playoffs.length > 0 && board.total > 0 && board.scored === board.total;
+
+  const scheduled = board.fixtures.length > 0;
+
+  const fixtures = (
+    <section className="block" aria-labelledby={`fixtures-${board.id}`}>
+      <h2 className="block-title" id={`fixtures-${board.id}`}>
+        Fixtures
+      </h2>
+      <div className="pair-grid">
+        {board.fixtures.map((court) => (
+          <Fixtures key={court.court} {...court} />
+        ))}
+      </div>
+    </section>
+  );
 
   const standings = (
     <section className="block" aria-labelledby={`standings-${board.id}`}>
@@ -210,11 +257,13 @@ function Session({ board }: { board: Board }) {
           <span>{board.dateLabel}</span>
           {board.total > 0 && (
             <span>
-              {board.scored} of {board.total} round-robin matches scored
+              {scheduled ? board.total : `${board.scored} of ${board.total}`} round-robin matches{scheduled ? '' : ' scored'}
             </span>
           )}
         </p>
       </header>
+
+      {showHandbook && <HandbookLink />}
 
       {board.champion && (
         <p className="champion">
@@ -222,7 +271,7 @@ function Session({ board }: { board: Board }) {
         </p>
       )}
 
-      {board.next.length > 0 && (
+      {!scheduled && board.next.length > 0 && (
         <section className="block" aria-labelledby={`next-${board.id}`}>
           <h2 className="block-title" id={`next-${board.id}`}>
             Next matches
@@ -241,7 +290,9 @@ function Session({ board }: { board: Board }) {
         </section>
       )}
 
-      {playoffsFirst ? (
+      {scheduled ? (
+        fixtures
+      ) : playoffsFirst ? (
         <>
           {playoffs}
           {standings}
@@ -259,22 +310,7 @@ function Session({ board }: { board: Board }) {
 function Mast() {
   return (
     <div className="mast">
-      <div className="brand">
-        <svg className="brand-mark" viewBox="0 0 56 56" aria-hidden="true">
-          <path d="M11 21h16M7 28h16M13 35h10" />
-          <circle cx="34" cy="28" r="16" />
-          <g>
-            <circle cx="34" cy="28" r="3.3" />
-            <ellipse cx="34" cy="18" rx="3.2" ry="2.2" />
-            <ellipse cx="34" cy="38" rx="3.2" ry="2.2" />
-            <ellipse cx="25" cy="23" rx="2.3" ry="3" />
-            <ellipse cx="25" cy="33" rx="2.3" ry="3" />
-            <ellipse cx="43" cy="23" rx="2.3" ry="3" />
-            <ellipse cx="43" cy="33" rx="2.3" ry="3" />
-          </g>
-        </svg>
-        Pickle Play
-      </div>
+      <Brand />
       <Refresh />
     </div>
   );
@@ -309,10 +345,11 @@ async function Results() {
       <section className="empty">
         <h1 className="session-name">No session yet</h1>
         <p className="note">Sync a session from the Pickle Play app on your phone. Its matches and standings will appear here.</p>
+        <HandbookLink />
         <Court left={['Your team']} right={['Their team']} unset />
       </section>
     );
   }
 
-  return boards.map((board) => <Session key={board.id} board={board} />);
+  return boards.map((board, index) => <Session key={board.id} board={board} showHandbook={index === 0} />);
 }

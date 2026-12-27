@@ -99,8 +99,12 @@ export type PlayoffCard = {
 
 export type NextMatch = { court: number; round: number; left: string[]; right: string[] };
 
+export type CourtFixtures = { court: number; matches: GroupMatch[] };
+
 export type Board = {
   id: string;
+  /** Every round-robin match by court. Only filled before the first one starts. */
+  fixtures: CourtFixtures[];
   next: NextMatch[];
   name: string;
   dateLabel: string;
@@ -223,6 +227,12 @@ function groupMatches(session: Session, ids?: string[]): GroupMatch[] {
   );
 }
 
+function courtFixtures(session: Session): CourtFixtures[] {
+  const matches = groupMatches(session);
+  const courts = [...new Set(matches.map((match) => match.court))].sort((a, b) => a - b);
+  return courts.map((court) => ({ court, matches: matches.filter((match) => match.court === court) }));
+}
+
 // The first round-robin match on each court that has no score yet.
 function nextMatches(session: Session): NextMatch[] {
   if (session.status === 'completed') return [];
@@ -282,6 +292,7 @@ export function toBoard(session: Session): Board {
 
   const robin = roundRobinRounds(session).flatMap((round) => round.matches);
   const scored = robin.filter((match) => match.status === 'completed').length;
+  const notStarted = session.status !== 'completed' && robin.length > 0 && robin.every((match) => match.status === 'scheduled');
   const teamCount = session.teams?.length ?? 0;
   const stages: PlayoffStage[] = !tournament ? [] : teamCount > 3 ? ['qualifier-1', 'eliminator', 'qualifier-2', 'final'] : teamCount === 3 ? ['final'] : [];
   const slots = grouped ? GROUP_SLOTS : OPEN_SLOTS;
@@ -349,7 +360,8 @@ export function toBoard(session: Session): Board {
     id: session.id,
     name: session.name,
     dateLabel: formatDate(session.date),
-    status: session.status === 'completed' ? 'Finished' : 'In progress',
+    status: session.status === 'completed' ? 'Finished' : notStarted ? 'Scheduled' : 'In progress',
+    fixtures: notStarted ? courtFixtures(session) : [],
     next: nextMatches(session),
     scored,
     total: robin.length,

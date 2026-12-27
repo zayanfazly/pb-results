@@ -65,6 +65,48 @@
   color: var(--line);
 }
 
+.mast-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.mast-link:hover {
+  color: var(--court);
+}
+
+.handbook-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 20px;
+  padding: 0 16px;
+  border-radius: 4px;
+  background: rgb(29 91 184 / 12%);
+  color: var(--kitchen);
+  font-weight: 700;
+}
+
+.handbook-link:hover {
+  background: rgb(29 91 184 / 22%);
+}
+
+.handbook-link svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
 /* Session */
 
 .session {
@@ -470,6 +512,19 @@ html:has(.results[open]) {
   text-align: center;
 }
 
+/* Fixtures, before the first match */
+
+.fixtures {
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+  list-style: none;
+}
+
+.fixtures .result-side {
+  font-weight: 700;
+}
+
 /* Nothing synced yet */
 
 .empty {
@@ -478,7 +533,11 @@ html:has(.results[open]) {
 }
 
 .empty .note {
-  margin: 14px 0 28px;
+  margin: 14px 0 0;
+}
+
+.empty .court {
+  margin-top: 36px;
 }
 
 @media (min-width: 800px) {
