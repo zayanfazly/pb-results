@@ -73,9 +73,15 @@ export async function POST(request: NextRequest) {
     return reply({ error: 'Expected { schemaVersion: 1, sessions: [...] }.' }, 400);
   }
 
-  await mkdir(DATA_DIR, { recursive: true });
-  for (const session of sessions) {
-    await writeFile(path.join(DATA_DIR, `${session.id}.json`), JSON.stringify(session, null, 2));
+  try {
+    await mkdir(DATA_DIR, { recursive: true });
+    for (const session of sessions) {
+      await writeFile(path.join(DATA_DIR, `${session.id}.json`), JSON.stringify(session, null, 2));
+    }
+  } catch(error) {
+    console.error('Error saving sessions:', error);
+    return reply({ error: 'Failed to save sessions.' }, 500);
   }
+  
   return reply({ ok: true, saved: sessions.length });
 }
