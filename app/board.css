@@ -334,6 +334,142 @@
   font-weight: 800;
 }
 
+/* Match results popup */
+
+.results-open,
+.results-close {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--court);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.results-open {
+  display: block;
+  margin: 6px 0 0 auto;
+}
+
+.results-open:hover,
+.results-close:hover {
+  color: var(--ink);
+}
+
+.results {
+  width: min(100% - 24px, 600px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: var(--line);
+  color: var(--ink);
+}
+
+.results::backdrop {
+  background: rgb(16 35 63 / 65%);
+}
+
+html:has(.results[open]) {
+  overflow: hidden;
+}
+
+.results-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+
+.results-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 20px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.results-body {
+  min-height: 0;
+  padding: 4px 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.results-body:focus-visible {
+  outline-offset: -3px;
+}
+
+.result-round {
+  margin-top: 16px;
+}
+
+.result-round-title {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.result-court {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.result-side {
+  display: grid;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.result-side.won {
+  font-weight: 700;
+}
+
+.result-side:last-child {
+  text-align: right;
+}
+
+.result-score {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--kitchen);
+  color: var(--line);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-stretch: 90%;
+  line-height: 2.25rem;
+  text-align: center;
+}
+
+.result-score .won {
+  background: var(--ball);
+  color: var(--ink);
+}
+
+.result-pending {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
 /* Nothing synced yet */
 
 .empty {

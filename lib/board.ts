@@ -71,7 +71,18 @@ export type StandingRow = {
   mark?: 'Qualifying' | 'Through';
 };
 
-export type StandingGroup = { title?: string; rows: StandingRow[] };
+export type GroupMatch = {
+  id: string;
+  round: number;
+  court: number;
+  left: string[];
+  right: string[];
+  scoreA?: number;
+  scoreB?: number;
+  winner?: 'A' | 'B';
+};
+
+export type StandingGroup = { title?: string; rows: StandingRow[]; matches: GroupMatch[] };
 
 export type PlayoffCard = {
   stage: PlayoffStage;
@@ -194,6 +205,24 @@ function matchWinner(match: Match): 'A' | 'B' | undefined {
   return match.scoreA! > match.scoreB! ? 'A' : 'B';
 }
 
+// Round-robin matches in playing order; pass a group's player ids to keep only its matches.
+function groupMatches(session: Session, ids?: string[]): GroupMatch[] {
+  return roundRobinRounds(session).flatMap((round) =>
+    round.matches
+      .filter((match) => !ids || ids.includes(match.teamA[0]))
+      .map((match) => ({
+        id: match.id,
+        round: round.number,
+        court: match.court,
+        left: pairNames(session, match.teamA),
+        right: pairNames(session, match.teamB),
+        scoreA: match.status === 'completed' ? match.scoreA : undefined,
+        scoreB: match.status === 'completed' ? match.scoreB : undefined,
+        winner: matchWinner(match),
+      })),
+  );
+}
+
 // The first round-robin match on each court that has no score yet.
 function nextMatches(session: Session): NextMatch[] {
   if (session.status === 'completed') return [];
@@ -233,8 +262,9 @@ export function toBoard(session: Session): Board {
       ? (session.courtPlayers ?? []).map((ids, index) => ({
           title: `Court ${index + 1}`,
           rows: rows.filter((row) => ids.includes(row.team[0])).map((row, rowIndex) => ({ ...row, mark: mark(rowIndex, row) })),
+          matches: groupMatches(session, ids),
         }))
-      : [{ rows: rows.map((row, index) => ({ ...row, mark: mark(index, row) })) }]
+      : [{ rows: rows.map((row, index) => ({ ...row, mark: mark(index, row) })), matches: groupMatches(session) }]
     : [
         {
           rows: session.players.map((player) => ({
@@ -246,6 +276,7 @@ export function toBoard(session: Session): Board {
             pointDifference: 0,
             points: 0,
           })),
+          matches: groupMatches(session),
         },
       ];
 

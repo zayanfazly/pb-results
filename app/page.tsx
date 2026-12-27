@@ -2,8 +2,9 @@ import { Suspense } from 'react';
 import { connection, NextRequest } from 'next/server';
 import { GET } from './api/sync/route';
 import { Refresh } from './refresh';
+import { ResultsDialog } from './results-dialog';
 import { SYNC_CODE } from '@/lib/code';
-import { sessionsFromPayload, toBoard, type Board, type PlayoffCard, type StandingGroup } from '@/lib/board';
+import { sessionsFromPayload, toBoard, type Board, type GroupMatch, type PlayoffCard, type StandingGroup } from '@/lib/board';
 import './board.css';
 
 function signed(value: number) {
@@ -66,6 +67,46 @@ function playoffPlace(card: PlayoffCard) {
   return card.projected ? 'Court not set' : 'Waiting for teams';
 }
 
+function ResultSide({ names, won }: { names: string[]; won: boolean }) {
+  return (
+    <span className={won ? 'result-side won' : 'result-side'}>
+      {names.map((name, index) => (
+        <span key={index}>{name}</span>
+      ))}
+      {won && <span className="sr-only">won</span>}
+    </span>
+  );
+}
+
+function MatchResults({ matches, showCourt }: { matches: GroupMatch[]; showCourt: boolean }) {
+  const rounds = [...new Set(matches.map((match) => match.round))];
+  return rounds.map((round) => (
+    <section className="result-round" key={round}>
+      <h3 className="result-round-title">Round {round}</h3>
+      <ul>
+        {matches
+          .filter((match) => match.round === round)
+          .map((match) => (
+            <li className="result" key={match.id}>
+              {showCourt && <span className="result-court">Court {match.court}</span>}
+              <ResultSide names={match.left} won={match.winner === 'A'} />
+              {match.scoreA !== undefined && match.scoreB !== undefined ? (
+                <span className="result-score">
+                  <span className={match.winner === 'A' ? 'won' : undefined}>{match.scoreA}</span>
+                  <span className="sr-only"> to </span>
+                  <span className={match.winner === 'B' ? 'won' : undefined}>{match.scoreB}</span>
+                </span>
+              ) : (
+                <span className="result-pending">No score yet</span>
+              )}
+              <ResultSide names={match.right} won={match.winner === 'B'} />
+            </li>
+          ))}
+      </ul>
+    </section>
+  ));
+}
+
 function Standings({ group }: { group: StandingGroup }) {
   const lastIn = group.rows.findLastIndex((row) => row.mark);
   return (
@@ -104,11 +145,62 @@ function Standings({ group }: { group: StandingGroup }) {
           ))}
         </tbody>
       </table>
+      {group.matches.length > 0 && (
+        <ResultsDialog title={group.title ? `${group.title} results` : 'Match results'} context={group.title}>
+          <MatchResults matches={group.matches} showCourt={!group.title} />
+        </ResultsDialog>
+      )}
     </div>
   );
 }
 
 function Session({ board }: { board: Board }) {
+  // Once every round-robin match is scored, the playoffs are what people come to see.
+  const playoffsFirst = board.playoffs.length > 0 && board.total > 0 && board.scored === board.total;
+
+  const standings = (
+    <section className="block" aria-labelledby={`standings-${board.id}`}>
+      <h2 className="block-title" id={`standings-${board.id}`}>
+        Standings
+      </h2>
+      <p className="note">{board.note}</p>
+      <div className={board.groups.length > 1 ? 'pair-grid' : 'mt-5'}>
+        {board.groups.map((group) => (
+          <Standings key={group.title ?? 'table'} group={group} />
+        ))}
+      </div>
+    </section>
+  );
+
+  const playoffs = (
+    <section className="block" aria-labelledby={`playoffs-${board.id}`}>
+      <h2 className="block-title" id={`playoffs-${board.id}`}>
+        {board.playoffTitle}
+      </h2>
+      <p className="note">{board.playoffNote}</p>
+      {board.playoffs.length > 0 && (
+        <div className="pair-grid">
+          {board.playoffs.map((card) => (
+            <article key={card.stage}>
+              <header className="match-head">
+                <h3 className="match-title">{card.title}</h3>
+                <span className="match-place">{playoffPlace(card)}</span>
+              </header>
+              <Court
+                left={card.left}
+                right={card.right}
+                scoreA={card.scoreA}
+                scoreB={card.scoreB}
+                winner={card.winner}
+                unset={card.waiting && !card.projected}
+              />
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+
   return (
     <article className="session">
       <header>
@@ -149,44 +241,17 @@ function Session({ board }: { board: Board }) {
         </section>
       )}
 
-      <section className="block" aria-labelledby={`standings-${board.id}`}>
-        <h2 className="block-title" id={`standings-${board.id}`}>
-          Standings
-        </h2>
-        <p className="note">{board.note}</p>
-        <div className={board.groups.length > 1 ? 'pair-grid' : 'mt-5'}>
-          {board.groups.map((group) => (
-            <Standings key={group.title ?? 'table'} group={group} />
-          ))}
-        </div>
-      </section>
-
-      <section className="block" aria-labelledby={`playoffs-${board.id}`}>
-        <h2 className="block-title" id={`playoffs-${board.id}`}>
-          {board.playoffTitle}
-        </h2>
-        <p className="note">{board.playoffNote}</p>
-        {board.playoffs.length > 0 && (
-          <div className="pair-grid">
-            {board.playoffs.map((card) => (
-              <article key={card.stage}>
-                <header className="match-head">
-                  <h3 className="match-title">{card.title}</h3>
-                  <span className="match-place">{playoffPlace(card)}</span>
-                </header>
-                <Court
-                  left={card.left}
-                  right={card.right}
-                  scoreA={card.scoreA}
-                  scoreB={card.scoreB}
-                  winner={card.winner}
-                  unset={card.waiting && !card.projected}
-                />
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      {playoffsFirst ? (
+        <>
+          {playoffs}
+          {standings}
+        </>
+      ) : (
+        <>
+          {standings}
+          {playoffs}
+        </>
+      )}
     </article>
   );
 }
