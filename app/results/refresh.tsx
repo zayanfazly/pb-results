@@ -10,7 +10,7 @@ export function Refresh() {
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') router.refresh();
-    }, 20000);
+    }, 30000);
     return () => window.clearInterval(id);
   }, [router]);
 

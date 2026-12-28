@@ -338,7 +338,7 @@ async function Results() {
     return (
       <section className="empty">
         <h1 className="session-name">Scores can’t load</h1>
-        <p className="note">The server can’t reach the saved sessions right now. This page tries again every 20 seconds.</p>
+        <p className="note">The server can’t reach the saved sessions right now. This page tries again every 30 seconds.</p>
       </section>
     );
   }
