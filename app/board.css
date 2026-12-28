@@ -31,12 +31,9 @@
 }
 
 .brand-logo {
-  width: 54px;
-  height: 54px;
+  width: 64px;
+  height: 64px;
   flex: none;
-  padding: 3px;
-  border-radius: 50%;
-  background: var(--chalk);
   object-fit: contain;
 }
 
@@ -95,6 +92,12 @@
 .pill:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.pill[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
 }
 
 .mast-actions .pill {
@@ -589,8 +592,8 @@ html:has(.results[open]) {
   }
 
   .brand-logo {
-    width: 44px;
-    height: 44px;
+    width: 52px;
+    height: 52px;
   }
 
   .mast-actions {

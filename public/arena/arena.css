@@ -24,11 +24,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .face img,.face svg{width:100%;height:100%;display:block;object-fit:cover}
 header{position:fixed;inset:0 0 auto;z-index:3000;display:flex;align-items:flex-start;gap:12px;padding:12px 16px;pointer-events:none}
 header>*{pointer-events:auto}
-header img{width:54px;height:54px;border-radius:50%;background:var(--chalk);object-fit:contain;padding:3px}
+header img{width:64px;height:64px;object-fit:contain}
 h1{font-size:clamp(17px,4.6vw,30px);line-height:1.05;font-weight:700;padding-top:3px}
 #count{display:block;font-size:12px;margin-top:6px;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
 nav{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 .btn{padding:8px 14px;border-radius:99px;background:rgba(33,0,4,.5);border:1px solid rgba(255,246,239,.22);font-size:12px;white-space:nowrap}
+.btn[aria-disabled=true]{opacity:.45;cursor:default}
 a.btn{color:inherit;text-decoration:none}
 a.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .btn:hover:not(:disabled){background:var(--ink)}

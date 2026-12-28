@@ -309,9 +309,9 @@ function Mast() {
         <a href="/#teams" className="pill">
           Who’s who
         </a>
-        <a href="/results" className="pill" aria-current="page">
+        <span className="pill" aria-disabled="true">
           Results
-        </a>
+        </span>
         <Refresh />
       </nav>
     </header>
