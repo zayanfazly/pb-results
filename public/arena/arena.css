@@ -90,7 +90,6 @@ a.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .bk{margin-bottom:12px}
 .bk th,.bk td{text-align:left;vertical-align:top}
 .srow{text-align:left;line-height:1.35}
-.srow b{color:var(--gold);margin-right:4px}
 .dd{display:block;width:100%;max-width:640px;margin:0 auto;border-radius:12px}
 /* versus */
 #vs.open{display:flex;flex-direction:column}

@@ -46,12 +46,11 @@ function face(i,k,head){return '<img src="'+ART[PIC[i][k]][head?1:0]+'" alt="'+e
 /* ---------- fixtures, table, playoffs ---------- */
 const LIST=[];
 const SLOTS=[["AF","BE","CD","AE","FD","BC","AD","EC","FB","AC","DB","EF","AB","CF","DE"],["GL","HK","IJ","GK","LJ","HI","GJ","KI","LH","GI","JH","KL","GH","IL","JK"]];
-const clock=m=>((9+Math.floor(m/60))%12+1)+':'+String(m%60).padStart(2,'0');
 for(let k=0;k<15;k++)SLOTS.forEach((g,gi)=>{const a=IDS.indexOf(g[k][0]),b=IDS.indexOf(g[k][1]);
- LIST.push({id:'g-'+IDS[a]+'-'+IDS[b],a,b,no:2*k+gi+1,round:k+1,time:clock(12*k),court:gi+1,label:'Match '+(2*k+gi+1)+', Group '+(gi+1)+', round '+(k+1)})});
+ LIST.push({id:'g-'+IDS[a]+'-'+IDS[b],a,b,no:2*k+gi+1,round:k+1,court:gi+1,label:'Match '+(2*k+gi+1)+', Group '+(gi+1)+', round '+(k+1)})});
 function playoffs(){
- const f=(id,no,time,court,label,pa,pb)=>({id,no,time,court,label,a:null,b:null,pa,pb});
- return[f('q1',31,'1:04',1,'Qualifier 1','Group 1 winner','Group 2 winner'),f('el',32,'1:04',2,'Eliminator','Group 1 runner-up','Group 2 runner-up'),f('q2',33,'1:20',1,'Qualifier 2','Loser of Qualifier 1','Winner of Eliminator'),f('final',34,'1:36',1,'Final','Winner of Qualifier 1','Winner of Qualifier 2')];
+ const f=(id,no,court,label,pa,pb)=>({id,no,court,label,a:null,b:null,pa,pb});
+ return[f('q1',31,1,'Qualifier 1','Group 1 winner','Group 2 winner'),f('el',32,2,'Eliminator','Group 1 runner-up','Group 2 runner-up'),f('q2',33,1,'Qualifier 2','Loser of Qualifier 1','Winner of Eliminator'),f('final',34,1,'Final','Winner of Qualifier 1','Winner of Qualifier 2')];
 }
 const allMatches=()=>LIST.concat(playoffs()); /* match-number order */
 
@@ -196,11 +195,11 @@ $('who').onclick=e=>{const b=e.target.closest('.tm');if(b)openTeam(+b.dataset.t)
 
 /* ---------- handbook ---------- */
 function fillSchedule(){
- const cell=m=>'<button class="srow" data-m="'+m.id+'"><b>'+(m.no)+'</b> '+(m.a!=null&&m.b!=null?esc(nickOf(m.a))+' v '+esc(nickOf(m.b)):m.label)+'</button>';
- let h='<tr><th>Time</th><th>Court 1</th><th>Court 2</th></tr>';
- for(let k=0;k<15;k++)h+='<tr><td>'+LIST[2*k].time+'</td><td>'+cell(LIST[2*k])+'</td><td>'+cell(LIST[2*k+1])+'</td></tr>';
- const P=playoffs(),band=(t,x)=>'<tr class="q"><td>'+t+'</td><td colspan="2">'+x+'</td></tr>';
- h+=band('1:00','Group tables confirmed and playoff teams announced')+'<tr><td>1:04</td><td>'+cell(P[0])+'</td><td>'+cell(P[1])+'</td></tr><tr><td>1:20</td><td>'+cell(P[2])+'</td><td>Free</td></tr><tr><td>1:36</td><td>'+cell(P[3])+'</td><td>Free</td></tr>'+band('1:52','Prize giving; courts cleared by 2:00');
+ const cell=m=>'<button class="srow" data-m="'+m.id+'">'+(m.a!=null&&m.b!=null?esc(nickOf(m.a))+' v '+esc(nickOf(m.b)):m.label)+'</button>';
+ let h='<tr><th>Round</th><th>Court 1</th><th>Court 2</th></tr>';
+ for(let k=0;k<15;k++)h+='<tr><td>'+LIST[2*k].round+'</td><td>'+cell(LIST[2*k])+'</td><td>'+cell(LIST[2*k+1])+'</td></tr>';
+ const P=playoffs(),band=x=>'<tr class="q"><td colspan="3">'+x+'</td></tr>';
+ h+=band('Group tables confirmed and playoff teams announced')+'<tr><td></td><td>'+cell(P[0])+'</td><td>'+cell(P[1])+'</td></tr><tr><td></td><td>'+cell(P[2])+'</td><td>-</td></tr><tr><td></td><td>'+cell(P[3])+'</td><td>-</td></tr>'+band('Prize giving');
  $('sched').innerHTML=h;
 }
 function openBook(){fillSchedule();$('book').classList.add('open');$('book').scrollTop=0;setTimeout(()=>$('book').querySelector('[data-close]').focus(),60)}
