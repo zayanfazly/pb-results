@@ -12,7 +12,7 @@ export function DeleteSession({ id, name }: { id: string; name: string }) {
 
   return (
     <>
-      <button type="button" className="delete-open" aria-haspopup="dialog" aria-label={`Delete ${name}`} onClick={() => dialog.current?.showModal()}>
+      <button type="button" className="pill" aria-haspopup="dialog" aria-label={`Delete ${name}`} onClick={() => dialog.current?.showModal()}>
         Delete
       </button>
       <dialog ref={dialog} className="results" aria-labelledby={`${fieldId}-title`}>
@@ -38,10 +38,10 @@ export function DeleteSession({ id, name }: { id: string; name: string }) {
             {state.error}
           </p>
           <div className="confirm-actions">
-            <button type="button" className="refresh" onClick={() => dialog.current?.close()}>
+            <button type="button" className="pill" onClick={() => dialog.current?.close()}>
               Cancel
             </button>
-            <button type="submit" className="delete-confirm" disabled={pending}>
+            <button type="submit" className="pill hot" disabled={pending}>
               {pending ? 'Deleting' : 'Delete session'}
             </button>
           </div>

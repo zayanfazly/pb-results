@@ -1,20 +1,17 @@
+import Image from 'next/image';
+import { Countdown } from './countdown';
+
 export function Brand() {
   return (
-    <div className="brand">
-      <svg className="brand-mark" viewBox="0 0 56 56" aria-hidden="true">
-        <path d="M11 21h16M7 28h16M13 35h10" />
-        <circle cx="34" cy="28" r="16" />
-        <g>
-          <circle cx="34" cy="28" r="3.3" />
-          <ellipse cx="34" cy="18" rx="3.2" ry="2.2" />
-          <ellipse cx="34" cy="38" rx="3.2" ry="2.2" />
-          <ellipse cx="25" cy="23" rx="2.3" ry="3" />
-          <ellipse cx="25" cy="33" rx="2.3" ry="3" />
-          <ellipse cx="43" cy="23" rx="2.3" ry="3" />
-          <ellipse cx="43" cy="33" rx="2.3" ry="3" />
-        </g>
-      </svg>
-      Pickle Hustlers
-    </div>
+    // The home page is a static file in public/, so this is a full page load, not a <Link>.
+    <a href="/" className="brand" aria-label="Pickle Hustlers home">
+      <Image src="/arena/pickle-hustlers-logo.png" alt="" width={54} height={54} className="brand-logo" />
+      <div>
+        <p className="brand-name">Pickle Hustlers</p>
+        <p className="brand-clock">
+          <Countdown />
+        </p>
+      </div>
+    </a>
   );
 }
