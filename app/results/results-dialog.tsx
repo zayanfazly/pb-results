@@ -10,7 +10,7 @@ export function ResultsDialog({ title, context, children }: { title: string; con
     <>
       <button
         type="button"
-        className="results-open"
+        className="pill results-open"
         aria-haspopup="dialog"
         aria-label={context ? `Match results, ${context}` : undefined}
         onClick={() => dialog.current?.showModal()}
@@ -31,7 +31,7 @@ export function ResultsDialog({ title, context, children }: { title: string; con
             <h2 className="block-title" id={titleId}>
               {title}
             </h2>
-            <button type="button" className="results-close" onClick={() => dialog.current?.close()}>
+            <button type="button" className="pill" onClick={() => dialog.current?.close()}>
               Close
             </button>
           </header>

@@ -1,13 +1,17 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import Link from 'next/link';
 import { connection, NextRequest } from 'next/server';
-import { GET } from './api/sync/route';
-import { Brand } from './brand';
+import { GET } from '../api/sync/route';
+import { Brand } from '../brand';
 import { Refresh } from './refresh';
 import { ResultsDialog } from './results-dialog';
 import { SYNC_CODE } from '@/lib/code';
 import { sessionsFromPayload, toBoard, type Board, type CourtFixtures, type GroupMatch, type PlayoffCard, type StandingGroup } from '@/lib/board';
-import './board.css';
+import '../board.css';
+
+export const metadata: Metadata = {
+  title: 'Results | Pickle Hustlers',
+};
 
 function signed(value: number) {
   return `${value > 0 ? '+' : ''}${value}`;
@@ -174,19 +178,7 @@ function Standings({ group }: { group: StandingGroup }) {
   );
 }
 
-function HandbookLink() {
-  return (
-    <Link href="/handbook" className="handbook-link">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2Z" />
-        <path d="M12 6.5v14" />
-      </svg>
-      Handbook and&nbsp;Rules
-    </Link>
-  );
-}
-
-function Session({ board, showHandbook }: { board: Board; showHandbook: boolean }) {
+function Session({ board }: { board: Board }) {
   // Once every round-robin match is scored, the playoffs are what people come to see.
   const playoffsFirst = board.playoffs.length > 0 && board.total > 0 && board.scored === board.total;
 
@@ -211,7 +203,7 @@ function Session({ board, showHandbook }: { board: Board; showHandbook: boolean 
         Standings
       </h2>
       <p className="note">{board.note}</p>
-      <div className={board.groups.length > 1 ? 'pair-grid' : 'mt-5'}>
+      <div className={board.groups.length > 1 ? 'pair-grid' : 'pair-grid single'}>
         {board.groups.map((group) => (
           <Standings key={group.title ?? 'table'} group={group} />
         ))}
@@ -263,8 +255,6 @@ function Session({ board, showHandbook }: { board: Board; showHandbook: boolean 
         </p>
       </header>
 
-      {showHandbook && <HandbookLink />}
-
       {board.champion && (
         <p className="champion">
           <strong>{board.champion}</strong> won the tournament
@@ -309,21 +299,35 @@ function Session({ board, showHandbook }: { board: Board; showHandbook: boolean 
 
 function Mast() {
   return (
-    <div className="mast">
+    <header className="mast">
       <Brand />
-      <Refresh />
-    </div>
+      {/* The home page's menu, plus Refresh. Keep in step with public/arena/index.html. */}
+      <nav className="mast-actions" aria-label="Main">
+        <a href="/#handbook" className="pill">
+          Handbook
+        </a>
+        <a href="/#teams" className="pill">
+          Who’s who
+        </a>
+        <a href="/results" className="pill" aria-current="page">
+          Results
+        </a>
+        <Refresh />
+      </nav>
+    </header>
   );
 }
 
-export default function Home() {
+export default function ResultsPage() {
   return (
-    <main className="sheet">
+    <>
       <Mast />
-      <Suspense fallback={<p className="note">Loading scores</p>}>
-        <Results />
-      </Suspense>
-    </main>
+      <main className="sheet">
+        <Suspense fallback={<p className="note">Loading scores</p>}>
+          <Results />
+        </Suspense>
+      </main>
+    </>
   );
 }
 
@@ -345,11 +349,10 @@ async function Results() {
       <section className="empty">
         <h1 className="session-name">No session yet</h1>
         <p className="note">Sync a session from the Pickle Play app on your phone. Its matches and standings will appear here.</p>
-        <HandbookLink />
         <Court left={['Your team']} right={['Their team']} unset />
       </section>
     );
   }
 
-  return boards.map((board, index) => <Session key={board.id} board={board} showHandbook={index === 0} />);
+  return boards.map((board) => <Session key={board.id} board={board} />);
 }
