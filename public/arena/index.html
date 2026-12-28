@@ -15,7 +15,7 @@
 <div class="foot"><div class="ctl"><button class="btn" id="bSpin">Pause</button><button class="btn" id="bSound">Sound on</button><button class="btn" id="bIntro">Replay intro</button></div><div id="now" aria-live="polite"></div><div id="picks"></div></div>
 <section class="sheet" id="team" role="dialog" aria-modal="true" aria-label="Team details">
  <div class="bar"><button class="btn" data-close>Close</button><button class="btn" id="prev">Previous team</button><button class="btn" id="next">Next team</button></div>
- <div class="wrap"><div class="card" id="cardL"></div><div class="mid"><div id="hero"></div><h2 id="tn"></h2><input id="nick" maxlength="22" aria-label="Team nickname"><p id="tg"></p></div><div class="card" id="cardR"></div></div>
+ <div class="wrap"><div class="card" id="cardL"></div><div class="mid"><div id="hero"></div><h2 id="tn"></h2><div id="nick"></div><p id="tg"></p></div><div class="card" id="cardR"></div></div>
 </section>
 <section class="sheet" id="fix" role="dialog" aria-modal="true" aria-label="Who is who">
  <div class="bar"><button class="btn" data-close>Close</button></div>
@@ -29,8 +29,6 @@
 </section>
 <div class="flash" id="flash"></div>
 <div id="intro" hidden><canvas id="ic"></canvas><img src="/arena/logo.png" alt="Pickle Hustlers"><p>Tap to skip</p></div>
-<div id="toast" role="status" hidden></div>
-<input type="file" id="file" accept="image/*" hidden>
 <script src="/arena/arena.js"></script>
 </body>
 </html>

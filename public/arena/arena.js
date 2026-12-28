@@ -35,36 +35,13 @@ const groupOf=i=>i<6?1:2;
 const mod=(n,m=12)=>((n%m)+m)%m,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let toastT;function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4200)}
 
-/* ---------- data ---------- */
-const blank=()=>({nick:'',toss:0,players:[{n:'',p:''},{n:'',p:''}]});
-function cleanTeam(d){const t=blank();if(!d)return t;t.nick=String(d.nick||'').slice(0,22);t.toss=+d.toss||0;(d.players||[]).slice(0,2).forEach((p,k)=>{t.players[k]={n:String(p&&p.n||'').slice(0,24),p:String(p&&p.p||'')}});return t}
-const hosted=!!(window.claude&&window.claude.use);
-let teams=IDS.map(blank),canWrite=!hosted,db=null,assets=null;
-const KEY='ph12v2:base';
-function loadLocal(){
- let s=null;try{s=JSON.parse(localStorage.getItem(KEY))||s;
-  if(!s){const old=JSON.parse(localStorage.getItem('ph12:base'));if(old&&old.length===12)s={teams:old.map(p=>({players:p}))}}}catch(e){}
- if(s){teams=IDS.map((_,i)=>cleanTeam(s.teams&&s.teams[i]));}
-}
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({teams}))}catch(e){toast('This browser is out of storage. Your last change was not saved.')}}
-const queue={};
-function write(path,fn){queue[path]=(queue[path]||Promise.resolve()).then(fn).catch(e=>toast(e&&e.code==='not_granted'?'Only the organiser can change this.':'That did not save. Check your connection and try again.'))}
-function putTeam(i){if(!hosted)return saveLocal();if(db)write('teams/'+IDS[i],()=>db.doc('teams/'+IDS[i]).set(JSON.parse(JSON.stringify(teams[i]))))}
-async function connect(){
- const [d,u,a]=await Promise.all([window.claude.use('db'),window.claude.use('user'),window.claude.use('assets')]);
- assets=a;
- if(!d){toast('Team names and photos are not available in this view. Sign in to Claude to see them.');return}
- let edit=false;try{edit=!!(u&&await u.canEdit())}catch(e){}
- d.collection('teams').onSnapshot(s=>{const n=IDS.map(blank);s.docs.forEach(x=>{const i=IDS.indexOf(x.id);if(i>=0)n[i]=cleanTeam(x.data())});teams=n;db=d;canWrite=edit;refresh()},()=>toast('Updates stopped. Reload the page to reconnect.'));
-}
-const nickOf=i=>teams[i].nick||NICK[i];
-const nameOf=(i,k)=>teams[i].players[k].n||ROSTER[i][k];
+
+/* ---------- teams: read only, edit NICK, ROSTER and ART above ---------- */
+const nickOf=i=>NICK[i];
+const nameOf=(i,k)=>ROSTER[i][k];
 const names=i=>nameOf(i,0)+' and '+nameOf(i,1);
-function src(p){return p.startsWith('data:image/')?p:/^[A-Za-z0-9_-]+$/.test(p)?'/_blob/'+p:''}
-function face(i,k,head){const own=src(teams[i].players[k].p),u=own||ART[PIC[i][k]][head?1:0];
- return u?'<img src="'+(own?esc(own):u)+'" alt="'+esc(nameOf(i,k))+'">':'<svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="50" cy="50" r="21" fill="'+(k?'#fff6ef':COL[i])+'"/><path d="M10 125c0-34 17-48 40-48s40 14 40 48z" fill="'+(k?'#fff6ef':COL[i])+'"/></svg>'}
+function face(i,k,head){return '<img src="'+ART[PIC[i][k]][head?1:0]+'" alt="'+esc(nameOf(i,k))+'">'}
 
 /* ---------- fixtures, table, playoffs ---------- */
 const LIST=[];
@@ -162,16 +139,15 @@ stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up
 stage.addEventListener('wheel',e=>{e.preventDefault();tiltT=clamp(tiltT+e.deltaY*.0016,-LIM,LIM)},{passive:false});
 
 /* ---------- team view ---------- */
-let openedAt=0,back=null,pick=null;
+let openedAt=0,back=null;
 const screens={'#handbook':{title:'Handbook',open:()=>openBook()},'#teams':{title:'Who’s who',open:()=>openWho()}};
 function fillTeam(){
  const i=sel;if(i<0)return;const g=groupOf(i)-1;
  $('team').style.setProperty('--c',COL[i]);
  $('hero').innerHTML='<div class="disc" style="--d:var(--d);--c:'+COL[i]+'">'+inner(i)+'</div>';
- $('tn').textContent='Team '+IDS[i];$('nick').value=nickOf(i);$('nick').readOnly=!canWrite;
+ $('tn').textContent='Team '+IDS[i];$('nick').textContent=nickOf(i);
  $('tg').textContent='Group '+(g+1)+'. Top two qualify.';
- const photoOk=canWrite&&(!hosted||assets);
- $('cardL').innerHTML='<div class="duo">'+[0,1].map(k=>'<div class="player"><button class="face" data-k="'+k+'" '+(photoOk?'':'disabled')+' aria-label="Change photo of '+esc(nameOf(i,k))+'">'+face(i,k)+'</button>'+'<label><b>Player '+(k+1)+'</b><textarea data-k="'+k+'" rows="2" maxlength="24" placeholder="'+esc(ROSTER[i][k])+'" '+(canWrite?'':'readonly')+'>'+esc(nameOf(i,k))+'</textarea></label></div>').join('')+'</div>';
+ $('cardL').innerHTML='<div class="duo">'+[0,1].map(k=>'<div class="player"><span class="face">'+face(i,k)+'</span><div class="cap"><b>Player '+(k+1)+'</b>'+esc(nameOf(i,k))+'</div></div>').join('')+'</div>';
  $('cardR').innerHTML='<h3>Who they face</h3>'+LIST.filter(M=>M.a===i||M.b===i).map(M=>{const o=M.a===i?M.b:M.a,res='Round '+M.round+', Ct '+M.court;
   return '<button class="opp" data-m="'+M.id+'" style="--c:'+COL[o]+'"><span class="pair"><span class="face">'+face(o,0,1)+'</span><span class="face">'+face(o,1,1)+'</span></span><span><b>'+esc(nickOf(o))+'</b><small>'+esc(names(o))+'</small></span><i>'+res+'</i></button>'}).join('');
 }
@@ -198,17 +174,6 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeTop);
 $('team').addEventListener('click',e=>{if(performance.now()-openedAt<450)return;if(e.target===$('team')||['wrap','mid','bar'].some(c=>e.target.classList.contains(c)))closeTeam()});
 $('prev').onclick=()=>openTeam(mod(sel-1));$('next').onclick=()=>openTeam(mod(sel+1));
 $('cardR').onclick=e=>{const b=e.target.closest('.opp');if(b)openVs(b.dataset.m)};
-$('cardL').onclick=e=>{const b=e.target.closest('button.face');if(b){pick={i:sel,k:+b.dataset.k};$('file').value='';$('file').click()}};
-let typing;
-function later(i){clearTimeout(typing&&typing.h);if(typing&&typing.i!==i)putTeam(typing.i);typing={i,h:setTimeout(()=>{typing=null;putTeam(i)},600)}}
-$('cardL').addEventListener('input',e=>{if(!canWrite)return;teams[sel].players[+e.target.dataset.k].n=e.target.value;later(sel);setFront(sel)});
-$('nick').addEventListener('input',e=>{if(!canWrite)return;teams[sel].nick=e.target.value;later(sel);setFront(sel)});
-$('file').onchange=e=>{const f=e.target.files[0];if(!f||!pick)return;const url=URL.createObjectURL(f),im=new Image(),p=pick;
- im.onload=async()=>{const c=document.createElement('canvas');c.width=480;c.height=704;const s=Math.max(480/im.width,704/im.height),w=im.width*s,h=im.height*s;c.getContext('2d').drawImage(im,(480-w)/2,(704-h)*.25,w,h);URL.revokeObjectURL(url);
-  try{let v;if(hosted){toast('Uploading photo');const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.84));v=(await assets.upload(blob)).id;$('toast').hidden=true}else v=c.toDataURL('image/jpeg',.82);
-   teams[p.i].players[p.k].p=v;putTeam(p.i);refresh()}catch(err){toast('The photo did not upload. Try again.')}};
- im.onerror=()=>toast('That file could not be read as a picture. Choose a JPG or PNG.');im.src=url};
-
 /* ---------- versus ---------- */
 let vsId=null;
 const sideHTML=(i,ph)=>i==null?'<div class="faces"><span class="face"></span><span class="face"></span></div><h3>To be decided</h3><p>'+esc(ph||'')+'</p>':'<div class="faces"><span class="face">'+face(i,0)+'</span><span class="face">'+face(i,1)+'</span></div><h3>'+esc(nickOf(i))+'</h3><p>Team '+IDS[i]+': '+esc(names(i))+'</p>';
@@ -263,23 +228,14 @@ $('intro').onclick=endIntro;$('bIntro').onclick=playIntro;
 const START=Date.parse('2027-01-02T10:00:00+05:30');
 function count(){const s=Math.floor((START-Date.now())/1000);
  $('count').textContent=s>0?'Starts in '+Math.floor(s/86400)+'d '+Math.floor(s%86400/3600)+'h '+Math.floor(s%3600/60)+'m '+s%60+'s':s>-14400?'Live now':'2 Jan 2027'}
-function refresh(){
- paint();count();if(front>=0)setFront(front);
- const a=document.activeElement,busy=a&&/^(INPUT|TEXTAREA)$/.test(a.tagName);
- if(sel>=0&&!busy)fillTeam();
- if($('fix').classList.contains('open'))fillWho();
- if($('book').classList.contains('open'))fillSchedule();
- if($('vs').classList.contains('open')&&!busy)fillVs();
-}
 $('bSpin').textContent=spin?'Pause':'Play';
 $('bSpin').onclick=()=>{spin=!spin;vel=0;$('bSpin').textContent=spin?'Pause':'Play'};
 $('bSound').onclick=()=>{sound=!sound;$('bSound').textContent=sound?'Sound on':'Sound off'};
-addEventListener('keydown',e=>{if(!$('intro').hidden)return endIntro();if(e.key==='Escape')return closeTop();if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){if(e.key==='Enter'){e.preventDefault();e.target.blur()}return}
+addEventListener('keydown',e=>{if(!$('intro').hidden)return endIntro();if(e.key==='Escape')return closeTop();
  const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
  if(d){e.preventDefault();$('vs').classList.contains('open')?stepVs(d):sel>=0?openTeam(mod(sel+d)):(rotT=(Math.round(rotT/STEP)-d)*STEP,vel=0)}
  else if(!document.querySelector('.sheet.open')&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();tiltT=clamp(tiltT+(e.key==='ArrowUp'?-.17:.17),-LIM,LIM)}});
-if(!hosted)loadLocal();
-refresh();setInterval(count,1000);requestAnimationFrame(tick);
+paint();count();setInterval(count,1000);requestAnimationFrame(tick);
 /* ---------- menu: the address says which screen is open, so links, Back and Results all agree ---------- */
 let shown='';
 function showScreen(){
@@ -299,5 +255,4 @@ showScreen();
 /* The intro plays once per visit, not every time someone comes back from Results. */
 let seen=false;try{seen=!!sessionStorage.getItem('ph:intro');sessionStorage.setItem('ph:intro','1')}catch(e){}
 if(!shown&&!seen&&!reduce)playIntro();
-if(hosted)connect();
 })();
