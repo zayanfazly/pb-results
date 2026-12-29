@@ -2,8 +2,8 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const IDS='ABCDEFGHIJKL'.split(''),GROUPS=[IDS.slice(0,6),IDS.slice(6)];
-const NICK=['Miftha & Ijjaz','Amjad & Muhaz','Fahim & Riyazul','Anaam & Shaji','Shazwin & Shifan','Thirani & Thiviyan','Ateeq & Asfer','Ishrath & Fahad','Aslam & Manasan','Shamique & Zayan','Nuzair & Asmil','Vijan & Naleef'];
-const ROSTER=[['Mohideen Miftha','Ijjaz Maharoof'],['Amjad Siddique','Muhaz Mukthar'],['Fahim Fawnoon','Riyazul Muhammed'],['Anaam Nilar','Shaji'],['Shazwin','Shifan Samsudeen'],['Thirani Minupama','Thiviyan Sundaralingam'],['Ateeq Aslam','Asfer Aslam'],['Ishrath Raji','Tuan Fahad Azeez'],['Aslam Ziyad','Manasan Siva'],['Shamique Farook','Ahmed Zayan'],['Nuzair Niyas','Asmil'],['Vijan Pathirage','Naleef Salih']];
+const NICK=['Miftha & Ijjaz','Amjad & Muhaz','Fahim & Riyazul','Anaam & Vijan','Shazwin & Shifan','Thirani & Thiviyan','Ateeq & Asfer','Ishrath & Fahad','Aslam & Manasan','Shamique & Zayan','Nuzair & Asmil','Kishan & Seshaan'];
+const ROSTER=[['Mohideen Miftha','Ijjaz Maharoof'],['Amjad Siddique','Muhaz Mukthar'],['Fahim Fawnoon','Riyazul Muhammed'],['Anaam Nilar','Vijan Pathirage'],['Shazwin','Shifan Samsudeen'],['Thirani Minupama','Thiviyan Sundaralingam'],['Ateeq Aslam','Asfer Aslam'],['Ishrath Raji','Tuan Fahad Azeez'],['Aslam Ziyad','Manasan Siva'],['Shamique Farook','Ahmed Zayan'],['Nuzair Niyas','Asmil'],['Kishan','Seshaan']];
 /* character art, in the roster PDF's order: [full body, head] */
 const ART=[
  ["/arena/players/00-full.jpg","/arena/players/00-head.jpg"],
@@ -29,7 +29,9 @@ const ART=[
  ["/arena/players/20-full.jpg","/arena/players/20-head.jpg"],
  ["/arena/players/21-full.jpg","/arena/players/21-head.jpg"],
  ["/arena/players/22-full.jpg","/arena/players/22-head.jpg"],
- ["/arena/players/23-full.jpg","/arena/players/23-head.jpg"]],PIC=[[7,1],[0,4],[12,11],[14,22],[21,2],[17,16],[9,13],[8,20],[6,10],[3,15],[19,23],[5,18]];
+ ["/arena/players/23-full.jpg","/arena/players/23-head.jpg"],
+ /* 24: no picture yet */
+ ["/arena/players/placeholder-full.svg","/arena/players/placeholder-head.svg"]],PIC=[[7,1],[0,4],[12,11],[14,5],[21,2],[17,16],[9,13],[8,20],[6,10],[3,15],[19,23],[24,24]];
 const COL=['#ffc43d','#ff8a2a','#ff6f97','#d08bff','#7ba6ff','#3fd0ee','#3fe0ac','#aaea4f','#ffe66b','#ffab99','#c3b4ff','#fff6ef'];
 const groupOf=i=>i<6?1:2;
 const mod=(n,m=12)=>((n%m)+m)%m,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
