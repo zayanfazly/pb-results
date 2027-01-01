@@ -14,7 +14,7 @@ export function Brand() {
           <ellipse cx="43" cy="33" rx="2.3" ry="3" />
         </g>
       </svg>
-      Pickle Hustlers
+      Pickle Hustlers 2027
     </div>
   );
 }
