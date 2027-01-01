@@ -4,12 +4,12 @@
 export const NOTICE = 'Sample text for now. The final details and rules will be posted here before the tournament.';
 
 export const DETAILS: { label: string; text: string }[] = [
-  { label: 'Date', text: 'Saturday, to be confirmed' },
-  { label: 'Venue', text: 'Sample Sports Centre, Courts 1 and 2' },
-  { label: 'Check-in', text: '8:00 am, 30 minutes before the first match' },
+  { label: 'Date', text: 'Saturday, 2nd of January 2027' },
+  { label: 'Venue', text: 'The Pickle Lab Battaramulla, Courts 1 and 2' },
+  { label: 'Check-in', text: '10:00 am, 30 minutes before the first match' },
   { label: 'Format', text: 'Doubles. A round robin on each court, then playoffs' },
-  { label: 'Bring', text: 'Your paddle, court shoes and water. Balls are provided' },
-  { label: 'Contact', text: 'The organiser’s desk, next to Court 1' },
+  { label: 'Bring', text: 'Court shoes and water. Paddles and Balls are provided' },
+  { label: 'Contact', text: 'Amjad (077 399 2447)' },
 ];
 
 export const RULES: { title: string; points: string[] }[] = [
