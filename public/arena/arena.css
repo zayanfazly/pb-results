@@ -90,6 +90,7 @@ a.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .bk{margin-bottom:12px}
 .bk th,.bk td{text-align:left;vertical-align:top}
 .srow{text-align:left;line-height:1.35}
+.srow small{display:block;margin-top:3px;font-size:11px;color:var(--gold)}
 .dd{display:block;width:100%;max-width:640px;margin:0 auto;border-radius:12px}
 /* versus */
 #vs.open{display:flex;flex-direction:column}
@@ -160,6 +161,7 @@ td .btn{padding:3px 8px;font-size:11px;margin-left:6px}
 .tf{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
 .tf .face{aspect-ratio:1;border-radius:13px}
 .tn{font-size:11px;opacity:.8}
+.tn.named{font-size:14px;font-weight:700;color:var(--gold);opacity:1}
 .pl{display:flex;flex-direction:column;gap:3px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,246,239,.18);font-size:12px}
 .pl>span{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:6px;align-items:center}
 .pl i{font-style:normal;color:var(--gold);font-size:11px}
