@@ -2,8 +2,10 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const IDS='ABCDEFGHIJKL'.split(''),GROUPS=[IDS.slice(0,6),IDS.slice(6)];
-const NICK=['Miftha & Ijjaz','Amjad & Muhaz','Fahim & Riyazul','Anaam & Vijan','Shazwin & Shifan','Thirani & Thiviyan','Ateeq & Asfer','Ishrath & Fahad','Aslam & Manasan','Shamique & Zayan','Nuzair & Asmil','Kishan & Seshaan'];
-const ROSTER=[['Mohideen Miftha','Ijjaz Maharoof'],['Amjad Siddique','Muhaz Mukthar'],['Fahim Fawnoon','Riyazul Muhammed'],['Anaam Nilar','Vijan Pathirage'],['Shazwin','Shifan Samsudeen'],['Thirani Minupama','Thiviyan Sundaralingam'],['Ateeq Aslam','Asfer Aslam'],['Ishrath Raji','Tuan Fahad Azeez'],['Aslam Ziyad','Manasan Siva'],['Shamique Farook','Ahmed Zayan'],['Nuzair Niyas','Asmil'],['Kishan','Seshaan']];
+const NICK=['Miftha & Ijjaz','Amjad & Muhaz','Fahim & Riyazul','Shazwin & Shifan','Thirani & Thiviyan','Abdullah & Naasith','Ateeq & Shaji','Ishrath & Fahad','Aslam & Nuzair','Shamique & Zayan','Manasan & Vijan','Kishan & Seshan'];
+const ROSTER=[['Mohideen Miftha','Ijjaz Maharoof'],['Amjad Siddique','Muhaz Mukthar'],['Fahim Fawnoon','Riyazul Muhammed'],['Shazwin Faleel','Shifan Samsudeen'],['Thirani Minupama','Thiviyan Sundaralingam'],['Abdullah Rumi','Naasith Nauf'],['Ateeq Aslam','Shaji R'],['Ishrath Raji','Tuan Fahad Azeez'],['Aslam Ziyad','Nuzair Niyas'],['Shamique Farook','Ahmed Zayan'],['Manasan Siva','Vijan Pathirage'],['Kishan Musafer','Seshan Musafer']];
+/* team names by letter; a team without one shows its letter, such as Team B */
+const TEAMS={A:'COURT CRUSHERS',D:'PICKLE S²',I:'The Hustlers',J:'Noob Masters',K:'Net Ninjas 🥷',L:'Kabaragoyas'};
 /* character art, in the roster PDF's order: [full body, head] */
 const ART=[
  ["/arena/players/00-full.jpg","/arena/players/00-head.jpg"],
@@ -31,7 +33,8 @@ const ART=[
  ["/arena/players/22-full.jpg","/arena/players/22-head.jpg"],
  ["/arena/players/23-full.jpg","/arena/players/23-head.jpg"],
  /* 24: no picture yet */
- ["/arena/players/placeholder-full.svg","/arena/players/placeholder-head.svg"]],PIC=[[7,1],[0,4],[12,11],[14,5],[21,2],[17,16],[9,13],[8,20],[6,10],[3,15],[19,23],[24,24]];
+ ["/arena/players/placeholder-full.svg","/arena/players/placeholder-head.svg"],
+ ["/arena/players/kishan-full.jpg","/arena/players/kishan-head.jpg"]],PIC=[[7,1],[0,4],[12,11],[21,2],[17,16],[24,24],[9,22],[8,20],[6,19],[3,15],[10,5],[25,24]];
 const COL=['#ffc43d','#ff8a2a','#ff6f97','#d08bff','#7ba6ff','#3fd0ee','#3fe0ac','#aaea4f','#ffe66b','#ffab99','#c3b4ff','#fff6ef'];
 const groupOf=i=>i<6?1:2;
 const mod=(n,m=12)=>((n%m)+m)%m,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -41,15 +44,18 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- teams: read only, edit NICK, ROSTER and ART above ---------- */
 const nickOf=i=>NICK[i];
+const teamOf=i=>TEAMS[IDS[i]]||'Team '+IDS[i];
 const nameOf=(i,k)=>ROSTER[i][k];
 const names=i=>nameOf(i,0)+' and '+nameOf(i,1);
 function face(i,k,head){return '<img src="'+ART[PIC[i][k]][head?1:0]+'" alt="'+esc(nameOf(i,k))+'">'}
 
 /* ---------- fixtures, table, playoffs ---------- */
 const LIST=[];
-const SLOTS=[["AF","BE","CD","AE","FD","BC","AD","EC","FB","AC","DB","EF","AB","CF","DE"],["GL","HK","IJ","GK","LJ","HI","GJ","KI","LH","GI","JH","KL","GH","IL","JK"]];
+const SLOTS=[["AB","EF","AD","CF","AE","BF","CE","AF","CD","BE","DF","BC","DE","AC","BD"],["IL","JK","GH","KL","HI","GJ","HK","JL","IK","GL","IJ","GK","HJ","GI","HL"]];
+/* referee for each round, by court */
+const REFS=[['Ateeq','Ishrath','Zayan','Shamique','Ateeq','Seshan','Shamique','Ateeq','Ishrath','Zayan','Seshan','Ishrath','Seshan','Zayan','Shamique'],['Shazwin','Shifan','Amjad','Miftha','Shazwin','Shifan','Shazwin','Amjad','Muhaz','Miftha','Muhaz','Miftha','Amjad','Shifan','Miftha']];
 for(let k=0;k<15;k++)SLOTS.forEach((g,gi)=>{const a=IDS.indexOf(g[k][0]),b=IDS.indexOf(g[k][1]);
- LIST.push({id:'g-'+IDS[a]+'-'+IDS[b],a,b,no:2*k+gi+1,round:k+1,court:gi+1,label:'Match '+(2*k+gi+1)+', Group '+(gi+1)+', round '+(k+1)})});
+ LIST.push({id:'g-'+IDS[a]+'-'+IDS[b],a,b,no:2*k+gi+1,round:k+1,court:gi+1,ref:REFS[gi][k],label:'Match '+(2*k+gi+1)+', Group '+(gi+1)+', round '+(k+1)})});
 function playoffs(){
  const f=(id,no,court,label,pa,pb)=>({id,no,court,label,a:null,b:null,pa,pb});
  return[f('q1',31,1,'Qualifier 1','Group 1 winner','Group 2 winner'),f('el',32,2,'Eliminator','Group 1 runner-up','Group 2 runner-up'),f('q2',33,1,'Qualifier 2','Loser of Qualifier 1','Winner of Eliminator'),f('final',34,1,'Final','Winner of Qualifier 1','Winner of Qualifier 2')];
@@ -108,7 +114,7 @@ function draw(){
  glow(cs,cx,cy,s*.9,s*1.45,[[0,'rgba(255,200,90,.7)'],[1,'rgba(255,120,30,0)']]);
  ball(cs,cx,cy,s,t*.35-rot*.6,tilt*.6+.25);drawBits(true);
 }
-function setFront(i){front=i;$('now').innerHTML='<b>'+esc(nickOf(i))+'</b>'+esc(names(i));$('picks').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===i))}
+function setFront(i){front=i;$('now').innerHTML='<b>'+esc(TEAMS[IDS[i]]||nickOf(i))+'</b>'+esc(names(i));$('picks').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===i))}
 let last=performance.now();
 function tick(now){
  requestAnimationFrame(tick);
@@ -146,7 +152,7 @@ function fillTeam(){
  const i=sel;if(i<0)return;const g=groupOf(i)-1;
  $('team').style.setProperty('--c',COL[i]);
  $('hero').innerHTML='<div class="disc" style="--d:var(--d);--c:'+COL[i]+'">'+inner(i)+'</div>';
- $('tn').textContent='Team '+IDS[i];$('nick').textContent=nickOf(i);
+ $('tn').textContent=teamOf(i);$('nick').textContent=nickOf(i);
  $('tg').textContent='Group '+(g+1)+'. Top two qualify.';
  $('cardL').innerHTML='<div class="duo">'+[0,1].map(k=>'<div class="player"><span class="face">'+face(i,k)+'</span><div class="cap"><b>Player '+(k+1)+'</b>'+esc(nameOf(i,k))+'</div></div>').join('')+'</div>';
  $('cardR').innerHTML='<h3>Who they face</h3>'+LIST.filter(M=>M.a===i||M.b===i).map(M=>{const o=M.a===i?M.b:M.a,res='Round '+M.round+', Ct '+M.court;
@@ -177,10 +183,10 @@ $('prev').onclick=()=>openTeam(mod(sel-1));$('next').onclick=()=>openTeam(mod(se
 $('cardR').onclick=e=>{const b=e.target.closest('.opp');if(b)openVs(b.dataset.m)};
 /* ---------- versus ---------- */
 let vsId=null;
-const sideHTML=(i,ph)=>i==null?'<div class="faces"><span class="face"></span><span class="face"></span></div><h3>To be decided</h3><p>'+esc(ph||'')+'</p>':'<div class="faces"><span class="face">'+face(i,0)+'</span><span class="face">'+face(i,1)+'</span></div><h3>'+esc(nickOf(i))+'</h3><p>Team '+IDS[i]+': '+esc(names(i))+'</p>';
+const sideHTML=(i,ph)=>i==null?'<div class="faces"><span class="face"></span><span class="face"></span></div><h3>To be decided</h3><p>'+esc(ph||'')+'</p>':'<div class="faces"><span class="face">'+face(i,0)+'</span><span class="face">'+face(i,1)+'</span></div><h3>'+esc(nickOf(i))+'</h3><p>'+esc(teamOf(i))+': '+esc(names(i))+'</p>';
 function fillVs(){
  if(!vsId)return;const m=allMatches().find(x=>x.id===vsId),ca=m.a==null?'#8a5a60':COL[m.a],cbb=m.b==null?'#8a5a60':COL[m.b];
- $('vlabel').textContent=(m.id[0]==='g'?m.label:'Match '+m.no+', '+m.label)+', Court '+m.court;
+ $('vlabel').textContent=(m.id[0]==='g'?m.label:'Match '+m.no+', '+m.label)+', Court '+m.court+(m.ref?', Referee '+m.ref:'');
  $('sa').style.setProperty('--c',ca);$('sb').style.setProperty('--c',cbb);$('sa').innerHTML=sideHTML(m.a,m.pa);$('sb').innerHTML=sideHTML(m.b,m.pb);
 }
 function openVs(id){vsId=id;const v=$('vs');v.classList.remove('in');fillVs();v.classList.add('open');v.scrollTop=0;v.offsetWidth;requestAnimationFrame(()=>v.classList.add('in'));setTimeout(()=>{if(v.classList.contains('open')){flash();cue(160,60,.45)}},480);cue(300,900,.35);setTimeout(()=>v.querySelector('[data-close]').focus(),60)}
@@ -190,14 +196,14 @@ $('vPrev').onclick=()=>stepVs(-1);$('vNext').onclick=()=>stepVs(1);
 const nameTag=i=>'<span class="dot" style="--c:'+COL[i]+'"></span>'+esc(nickOf(i));
 function fillWho(){
  $('who').innerHTML=GROUPS.map((g,gi)=>'<h3>Group '+(gi+1)+'</h3><div class="teams">'+g.map(x=>{const i=IDS.indexOf(x);
-  return '<button class="tm" data-t="'+i+'" style="--c:'+COL[i]+'"><span class="tf"><span class="face">'+face(i,0,1)+'</span><span class="face">'+face(i,1,1)+'</span></span><span class="tn">Team '+x+'</span><b>'+esc(nickOf(i))+'</b><span>'+esc(names(i))+'</span><span class="pl">'+LIST.filter(m=>m.a===i||m.b===i).map(m=>{const o=m.a===i?m.b:m.a;return '<span><i>Round '+m.round+'</i><span>'+nameTag(o)+'</span><i>Court '+m.court+'</i></span>'}).join('')+'</span></button>'}).join('')+'</div>').join('');
+  return '<button class="tm" data-t="'+i+'" style="--c:'+COL[i]+'"><span class="tf"><span class="face">'+face(i,0,1)+'</span><span class="face">'+face(i,1,1)+'</span></span><span class="tn'+(TEAMS[x]?' named':'')+'">'+esc(teamOf(i))+'</span><b>'+esc(nickOf(i))+'</b><span>'+esc(names(i))+'</span><span class="pl">'+LIST.filter(m=>m.a===i||m.b===i).map(m=>{const o=m.a===i?m.b:m.a;return '<span><i>Round '+m.round+'</i><span>'+nameTag(o)+'</span><i>Court '+m.court+'</i></span>'}).join('')+'</span></button>'}).join('')+'</div>').join('');
 }
 function openWho(){fillWho();$('fix').classList.add('open');$('fix').scrollTop=0;setTimeout(()=>$('fix').querySelector('[data-close]').focus(),60)}
 $('who').onclick=e=>{const b=e.target.closest('.tm');if(b)openTeam(+b.dataset.t)};
 
 /* ---------- handbook ---------- */
 function fillSchedule(){
- const cell=m=>'<button class="srow" data-m="'+m.id+'">'+(m.a!=null&&m.b!=null?esc(nickOf(m.a))+' v '+esc(nickOf(m.b)):m.label)+'</button>';
+ const cell=m=>'<button class="srow" data-m="'+m.id+'">'+(m.a!=null&&m.b!=null?esc(nickOf(m.a))+' v '+esc(nickOf(m.b)):m.label)+(m.ref?'<small>Referee: '+esc(m.ref)+'</small>':'')+'</button>';
  let h='<tr><th>Round</th><th>Court 1</th><th>Court 2</th></tr>';
  for(let k=0;k<15;k++)h+='<tr><td>'+LIST[2*k].round+'</td><td>'+cell(LIST[2*k])+'</td><td>'+cell(LIST[2*k+1])+'</td></tr>';
  const P=playoffs(),band=x=>'<tr class="q"><td colspan="3">'+x+'</td></tr>';
